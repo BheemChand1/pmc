@@ -3,84 +3,85 @@ session_save_path('/tmp');
 session_start();
 
 if (file_exists('config.php')) {
-    require_once __DIR__ . '/config.php';
+  require_once __DIR__ . '/config.php';
 } elseif (file_exists('connection.php')) {
-    require_once __DIR__ . '/connection.php';
+  require_once __DIR__ . '/connection.php';
 }
 
 $loginError = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $login_username = trim($_POST['login_username'] ?? $_POST['username'] ?? '');
-    $password = $_POST['password'] ?? '';
+  $login_username = trim($_POST['login_username'] ?? $_POST['username'] ?? '');
+  $password = $_POST['password'] ?? '';
 
-    if ($login_username === '' || $password === '') {
-        $loginError = 'Username and password are required.';
-    } else {
-        if (isset($conn) && $conn instanceof mysqli) {
-            $stmt = $conn->prepare("SELECT id, name, login_username, password, user_type, station_id, status FROM pmc_user WHERE login_username = ? AND status = 'Active' LIMIT 1");
-            if ($stmt) {
-                $stmt->bind_param('s', $login_username);
-                $stmt->execute();
-                $result = $stmt->get_result();
-                $user = $result ? $result->fetch_assoc() : null;
-                $stmt->close();
+  if ($login_username === '' || $password === '') {
+    $loginError = 'Username and password are required.';
+  } else {
+    if (isset($conn) && $conn instanceof mysqli) {
+      $stmt = $conn->prepare("SELECT id, name, login_username, password, user_type, station_id, status FROM pmc_user WHERE login_username = ? AND status = 'Active' LIMIT 1");
+      if ($stmt) {
+        $stmt->bind_param('s', $login_username);
+        $stmt->execute();
+        $result = $stmt->get_result();
+        $user = $result ? $result->fetch_assoc() : null;
+        $stmt->close();
 
-                if ($user && (password_verify($password, $user['password']) || $password === $user['password'])) {
-                    session_regenerate_id(true);
-                    $userType = strtolower((string)$user['user_type']);
+        if ($user && (password_verify($password, $user['password']) || $password === $user['password'])) {
+          session_regenerate_id(true);
+          $userType = strtolower((string)$user['user_type']);
 
-                    $_SESSION['pmc_logged_in'] = true;
-                    $_SESSION['pmc_user_id'] = (int)$user['id'];
-                    $_SESSION['pmc_name'] = $user['name'];
-                    $_SESSION['pmc_username'] = $user['login_username'];
-                    $_SESSION['pmc_user_type'] = $user['user_type'];
-                    $_SESSION['pmc_station_id'] = $user['station_id'] !== null ? (int)$user['station_id'] : null;
+          $_SESSION['pmc_logged_in'] = true;
+          $_SESSION['pmc_user_id'] = (int)$user['id'];
+          $_SESSION['pmc_name'] = $user['name'];
+          $_SESSION['pmc_username'] = $user['login_username'];
+          $_SESSION['pmc_user_type'] = $user['user_type'];
+          $_SESSION['pmc_station_id'] = $user['station_id'] !== null ? (int)$user['station_id'] : null;
 
-                    if ($userType === 'admin' || $userType === 'owner') {
-                        $_SESSION['admin_logged_in'] = true;
-                        $_SESSION['admin_id'] = (int)$user['id'];
-                        $_SESSION['admin_name'] = $user['name'];
-                        $_SESSION['admin_username'] = $user['login_username'];
-                        $_SESSION['admin_user_type'] = $user['user_type'];
-                        header('Location: admin/index.php');
-                        exit();
-                    }
+          if ($userType === 'admin' || $userType === 'owner') {
+            $_SESSION['admin_logged_in'] = true;
+            $_SESSION['admin_id'] = (int)$user['id'];
+            $_SESSION['admin_name'] = $user['name'];
+            $_SESSION['admin_username'] = $user['login_username'];
+            $_SESSION['admin_user_type'] = $user['user_type'];
+            header('Location: admin/index.php');
+            exit();
+          }
 
-                    if ($userType === 'auditor') {
-                        // Keep compatibility with existing auditor pages.
-                        $_SESSION['userId'] = (int)$user['id'];
-                        $_SESSION['stationId'] = $user['station_id'] !== null ? (int)$user['station_id'] : '';
-                        $_SESSION['db_usertype'] = $user['user_type'];
-                        header('Location: auditor/index.php');
-                        exit();
-                    }
+          if ($userType === 'Chi') {
+            // Keep compatibility with existing auditor pages.
+            $_SESSION['userId'] = (int)$user['id'];
+            $_SESSION['stationId'] = $user['station_id'] !== null ? (int)$user['station_id'] : '';
+            $_SESSION['db_usertype'] = $user['user_type'];
+            header('Location: auditor/index.php');
+            exit();
+          }
 
-                    if ($userType === 'division') {
-                        // Keep compatibility with the division dashboard page.
-                        $_SESSION['userId'] = (int)$user['id'];
-                        $_SESSION['stationId'] = $user['station_id'] !== null ? (int)$user['station_id'] : '';
-                        $_SESSION['divisionId'] = $user['division_id'] !== null ? (int)$user['division_id'] : '';
-                        $_SESSION['db_usertype'] = $user['user_type'];
-                        header('Location: division/index.php');
-                        exit();
-                    }
+          if ($userType === 'division') {
+            // Keep compatibility with the division dashboard page.
+            $_SESSION['userId'] = (int)$user['id'];
+            $_SESSION['stationId'] = $user['station_id'] !== null ? (int)$user['station_id'] : '';
+            $_SESSION['divisionId'] = $user['division_id'] !== null ? (int)$user['division_id'] : '';
+            $_SESSION['db_usertype'] = $user['user_type'];
+            header('Location: division/index.php');
+            exit();
+          }
 
-                    $loginError = 'Login is only enabled for Admin and Auditor users.';
-                } else {
-                    $loginError = 'Invalid credentials.';
-                }
-            } else {
-                $loginError = 'Unable to process login query right now.';
-            }
+          $loginError = 'Login is only enabled for Admin and Auditor users.';
         } else {
-            $loginError = 'Database connection error.';
+          $loginError = 'Invalid credentials.';
         }
+      } else {
+        $loginError = 'Unable to process login query right now.';
+      }
+    } else {
+      $loginError = 'Database connection error.';
     }
+  }
 }
 ?>
 <!doctype html>
 <html lang="en">
+
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -91,6 +92,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="login_assets/css/style.css">
 </head>
+
 <body class="login-portal-page">
   <canvas id="networkCanvas" aria-hidden="true"></canvas>
   <div class="cursor-glow" aria-hidden="true"></div>
@@ -107,7 +109,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       <a href="https://beatleanalytics.com/index.html#contact">Contact</a>
     </nav>
     <a class="nav-cta login-cta active-page" href="https://beatleanalytics.com/login.html">
-      <svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0"/></svg>
+      <svg viewBox="0 0 24 24">
+        <path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0" />
+      </svg>
       <span>Log In</span>
     </a>
     <button class="menu-button" aria-label="Open menu" aria-expanded="false"><span></span><span></span></button>
@@ -134,8 +138,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
               id="platformSearch"
               type="search"
               placeholder="Search login options..."
-              autocomplete="off"
-            >
+              autocomplete="off">
             <span>⌕</span>
           </label>
         </div>
@@ -149,8 +152,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             data-platform="pmc"
             data-title="Platform Mechanized Cleaning"
             data-subtitle="Data collection and survey management"
-            aria-label="Open Platform Mechanized Cleaning platform"
-          >
+            aria-label="Open Platform Mechanized Cleaning platform">
             <i>▣</i>
             <h3>Platform Mechanized Cleaning</h3>
             <p>Data collection and survey management</p>
@@ -164,8 +166,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             data-platform="amenities"
             data-title="Passenger Amenities"
             data-subtitle="Passenger Facilities Management"
-            aria-label="Open Passenger Amenities platform"
-          >
+            aria-label="Open Passenger Amenities platform">
             <i>⌁</i>
             <h3>Passenger Amenities</h3>
             <p>Passenger facilities management</p>
@@ -179,8 +180,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             data-platform="obhs"
             data-title="OBHS Feedback"
             data-subtitle="Outbound Housekeeping Feedback"
-            aria-label="Open OBHS Feedback platform"
-          >
+            aria-label="Open OBHS Feedback platform">
             <i>◉</i>
             <h3>OBHS Feedback</h3>
             <p>Outbound housekeeping feedback</p>
@@ -194,8 +194,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             data-platform="scorecards"
             data-title="Score Cards"
             data-subtitle="Performance Score Cards & Analytics"
-            aria-label="Open Score Cards platform"
-          >
+            aria-label="Open Score Cards platform">
             <i>◔</i>
             <h3>Score Cards</h3>
             <p>Performance score cards and analytics</p>
@@ -211,8 +210,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             data-subtitle="Running Room Management System"
             aria-label="Open Running Room Management System"
             target="_blank"
-            rel="noopener noreferrer"
-          >
+            rel="noopener noreferrer">
             <i>▤</i>
             <h3>Running Rooms</h3>
             <p>Running Room Management System</p>
@@ -228,8 +226,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             data-subtitle="Caution Order Management"
             aria-label="Open Caution Order Management"
             target="_blank"
-            rel="noopener noreferrer"
-          >
+            rel="noopener noreferrer">
             <i>△</i>
             <h3>Caution Order</h3>
             <p>Caution order management</p>
@@ -243,8 +240,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             data-platform="cleanliness"
             data-title="Station Cleanliness"
             data-subtitle="Cleanliness Monitoring & Reporting"
-            aria-label="Open Station Cleanliness platform"
-          >
+            aria-label="Open Station Cleanliness platform">
             <i>⌁</i>
             <h3>Station Cleanliness</h3>
             <p>Cleanliness monitoring and reporting</p>
@@ -258,8 +254,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             data-platform="cleanliness_feedback"
             data-title="Station Cleanliness Feedbacks"
             data-subtitle="Cleanliness Feedback Management"
-            aria-label="Open Station Cleanliness Feedback platform"
-          >
+            aria-label="Open Station Cleanliness Feedback platform">
             <i>◉</i>
             <h3>Station Cleanliness Feedbacks</h3>
             <p>Cleanliness feedback management</p>
@@ -273,8 +268,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             data-platform="qr_cleanliness"
             data-title="QR Station Cleanliness"
             data-subtitle="QR Based Cleanliness Feedback System"
-            aria-label="Open QR Station Cleanliness platform"
-          >
+            aria-label="Open QR Station Cleanliness platform">
             <i>▦</i>
             <h3>QR Station Cleanliness</h3>
             <p>QR based cleanliness feedback system</p>
@@ -288,8 +282,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             data-platform="signal_telecom"
             data-title="Signal & Telecom"
             data-subtitle="Signal & Telecom Management"
-            aria-label="Open Signal and Telecom platform"
-          >
+            aria-label="Open Signal and Telecom platform">
             <i>⌁</i>
             <h3>Signal &amp; Telecom</h3>
             <p>Signal and telecom management</p>
@@ -303,8 +296,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             data-platform="colony"
             data-title="Colony Management"
             data-subtitle="Railway Colony Management"
-            aria-label="Open Colony Management platform"
-          >
+            aria-label="Open Colony Management platform">
             <i>⌂</i>
             <h3>Colony Management</h3>
             <p>Railway colony management</p>
@@ -318,8 +310,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             data-platform="more"
             data-title="More Solutions"
             data-subtitle="Explore More Products"
-            aria-label="Explore more Beatle Analytics solutions"
-          >
+            aria-label="Explore more Beatle Analytics solutions">
             <i>▦</i>
             <h3>More Solutions</h3>
             <p>Explore more products</p>
@@ -369,13 +360,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
           <button class="login-submit" type="submit" name="login" value="1">Login <span>→</span></button>
         </form>
 
-        <div class="login-security-note"><span>◇</span><p>Your access is protected with enterprise-grade security and encryption.</p></div>
+        <div class="login-security-note"><span>◇</span>
+          <p>Your access is protected with enterprise-grade security and encryption.</p>
+        </div>
       </aside>
     </section>
   </main>
 
   <footer class="site-footer login-footer">
-    <div><img src="login_assets/images/beatle-logo.png" alt="Beatle Analytics"><p>Secure access to intelligent digital platforms for connected operations.</p></div>
+    <div><img src="login_assets/images/beatle-logo.png" alt="Beatle Analytics">
+      <p>Secure access to intelligent digital platforms for connected operations.</p>
+    </div>
     <div><b>Quick links</b><a href="https://beatleanalytics.com/index.html">Home</a><a href="https://beatleanalytics.com/products.html">Products</a><a href="https://beatleanalytics.com/solutions.html">Solutions</a></div>
     <div><b>Solutions</b><a href="https://beatleanalytics.com/products.html">Running Rooms</a><a href="https://beatleanalytics.com/products.html">Passenger Amenities</a><a href="https://beatleanalytics.com/products.html">Cleanliness</a></div>
     <div><b>Contact</b><a href="tel:+918000221818">+91 80002 21818</a><a href="mailto:info@beatleanalytics.com">info@beatleanalytics.com</a><a href="https://beatleanalytics.com/index.html#contact">Contact us</a></div>
@@ -420,7 +415,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
           e.preventDefault();
 
-          cards.forEach(function(c) { c.classList.remove('active'); });
+          cards.forEach(function(c) {
+            c.classList.remove('active');
+          });
           card.classList.add('active');
 
           if (platformInput && platform) platformInput.value = platform;
@@ -438,7 +435,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
           // Smooth scroll to login panel on smaller screens
           var loginPanel = document.getElementById('loginPanel');
           if (loginPanel && window.innerWidth < 992) {
-            loginPanel.scrollIntoView({ behavior: 'smooth' });
+            loginPanel.scrollIntoView({
+              behavior: 'smooth'
+            });
           }
         });
       });
@@ -455,4 +454,5 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     });
   </script>
 </body>
+
 </html>
