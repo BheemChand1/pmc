@@ -7,11 +7,6 @@ if (!isset($_SESSION['userId']) || empty($_SESSION['userId'])) {
     exit();
 }
 
-if (strtolower((string)($_SESSION['db_usertype'] ?? $_SESSION['pmc_user_type'] ?? '')) !== 'auditor') {
-    http_response_code(403);
-    exit('Access denied.');
-}
-
 require_once __DIR__ . '/../config.php';
 
 $stationId = (int)($_SESSION['stationId'] ?? $_SESSION['pmc_station_id'] ?? 0);
