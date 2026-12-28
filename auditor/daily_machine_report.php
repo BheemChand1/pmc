@@ -549,7 +549,7 @@ for ($ts = $fromTs; $ts <= $toTs; $ts += 86400) {
                         <label for="to_date">Till</label>
                         <input id="to_date" type="date" name="to_date" value="<?= htmlspecialchars($toDate); ?>">
                         <button type="submit" class="tool-btn">Show</button>
-                        <button type="button" class="tool-btn" onclick="window.open('machine_target.php?target_month=<?= urlencode(date('Y-m', strtotime($fromDate))); ?>', '_blank');">Machine Target</button>
+                        <?php if (empty($isViewer)): ?><button type="button" class="tool-btn" onclick="window.open('machine_target.php?target_month=<?= urlencode(date('Y-m', strtotime($fromDate))); ?>', '_blank');">Machine Target</button><?php endif; ?>
                         <button type="button" class="tool-btn" onclick="window.open('machine_summary.php', '_blank');">Machine Summary</button>
                         <button type="button" class="tool-btn" onclick="openPrintPage();">Print</button>
                     </form>

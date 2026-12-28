@@ -2075,7 +2075,7 @@ $amountInWords = numberToWords((int)$finalAmount);
                         <label for="month">Month:</label>
                         <input id="month" type="month" name="month" value="<?= htmlspecialchars($invoiceMonth); ?>">
                         <button class="billing-btn" type="submit">Show Invoice</button>
-                        <button class="billing-btn" type="button" onclick="window.location.href='impose_penalty.php'">Impose Penalty</button>
+                        <?php if (empty($isViewer)): ?><button class="billing-btn" type="button" onclick="window.location.href='impose_penalty.php'">Impose Penalty</button><?php endif; ?>
                         <button class="billing-btn" type="button" onclick="window.print()">Print</button>
                     </form>
                 </div>

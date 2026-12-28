@@ -618,8 +618,10 @@ if ($stationId > 0) {
                         <input id="to_date" type="date" name="to_date" value="<?= htmlspecialchars($toDate); ?>" aria-label="Till Date">
                         <button type="submit" class="tool-btn">Go</button>
                         <button type="button" class="tool-btn" onclick="openPrintPage();">Print</button>
+                        <?php if (empty($isViewer)): ?>
                         <button type="button" class="tool-btn" onclick="window.open('manpower_target.php', '_blank');">Manpower Target</button>
                         <button type="button" class="tool-btn" onclick="window.open('manpower_penalty.php', '_blank');">Manpower Penalty</button>
+                        <?php endif; ?>
                         <button type="button" class="tool-btn" onclick="window.open('manpower_summary.php', '_blank');">Summary</button>
                     </form>
                 </div>

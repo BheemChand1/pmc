@@ -231,11 +231,13 @@ function navActive($page)
             echo "</a></li>";
         }
 
-        echo "<li class=\"nav-item\">";
-        echo "<a href=\"users.php\" class=\"nav-link " . navActive('users.php') . "\">";
-        echo "<i class=\"nav-icon bi bi-person-lines-fill\"></i>";
-        echo "<p> Users</p>";
-        echo "</a></li>";
+        if (!$isViewer) {
+          echo "<li class=\"nav-item\">";
+          echo "<a href=\"users.php\" class=\"nav-link " . navActive('users.php') . "\">";
+          echo "<i class=\"nav-icon bi bi-person-lines-fill\"></i>";
+          echo "<p> Users</p>";
+          echo "</a></li>";
+        }
 
           echo "<li class=\"nav-item\">";
         echo "<a href=\"{$photoReportMeta['href']}\" class=\"nav-link " . navActive('photo_report.php') . "\">";
