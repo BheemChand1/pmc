@@ -1,4 +1,11 @@
 <?php
+$isViewer = strtolower((string)($_SESSION['db_usertype'] ?? $_SESSION['pmc_user_type'] ?? '')) === 'viewer';
+if ($isViewer): ?>
+<style>
+    .btn-print, .print-btn, .target-btn, .btn-target, [onclick*="print"], [onclick*="Print"], [href*="target"], [href*="Target"] { display: none !important; }
+</style>
+<?php endif; ?>
+<?php
 
 // Prepare query to fetch station name
 $sql = "SELECT name FROM feedback_stations WHERE id = ?";

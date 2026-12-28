@@ -1,4 +1,11 @@
 <?php
+$isViewer = strtolower((string)($_SESSION['db_usertype'] ?? $_SESSION['pmc_user_type'] ?? '')) === 'viewer';
+if ($isViewer): ?>
+<style>
+    .btn-print, .print-btn, .target-btn, .btn-target, [onclick*="print"], [onclick*="Print"], [href*="target"], [href*="Target"] { display: none !important; }
+</style>
+<?php endif; ?>
+<?php
 // Normalize session keys from the different login flows used in this app.
 $userId = (int)($_SESSION['userId'] ?? $_SESSION['user_id'] ?? $_SESSION['pmc_user_id'] ?? 0);
 $stationId = (int)($_SESSION['stationId'] ?? $_SESSION['pmc_station_id'] ?? 0);
