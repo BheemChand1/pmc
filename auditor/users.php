@@ -110,6 +110,10 @@ if ($stationId > 0) {
         .users-shell { max-width: 1100px; margin: 0 auto; }
         .users-table th { white-space: nowrap; }
         .users-table td { vertical-align: middle; }
+        .users-toolbar { background: linear-gradient(135deg,#0d6efd,#284b9b); color:#fff; border-radius:14px; padding:20px; }
+        .users-toolbar .form-control { max-width:320px; }
+        .serial-link { border:0; background:transparent; color:#0d6efd; font-weight:700; }
+        .serial-link:hover { text-decoration:underline; }
     </style>
 </head>
 <body class="layout-fixed sidebar-expand-lg bg-body-tertiary">
@@ -119,13 +123,13 @@ if ($stationId > 0) {
         <div class="app-content">
             <div class="container-fluid users-page">
                 <div class="users-shell">
-                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <div class="users-toolbar d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
                         <div>
-                            <h1 class="h3 mb-1">Auditor Users</h1>
-                            <p class="text-secondary mb-0">
+                            <h1 class="h3 mb-1">Station Users</h1>
+                            <p class="mb-0 opacity-75">
                                 Users for <?php echo htmlspecialchars($stationName !== '' ? $stationName : 'this station', ENT_QUOTES, 'UTF-8'); ?>
                             </p>
-                        </div>
+                        </div><input id="userSearch" class="form-control" type="search" placeholder="Search users..." aria-label="Search users">
                     </div>
 
                     <?php if (is_array($flash)): ?>
@@ -162,7 +166,7 @@ if ($stationId > 0) {
                                     <table class="table table-striped table-hover users-table mb-0">
                                         <thead>
                                             <tr>
-                                                <th>Name</th>
+                                                <th>S.No.</th><th>Name</th>
                                                 <th>Username</th>
                                                 <th>Email</th>
                                                 <th>Phone</th>
@@ -175,11 +179,12 @@ if ($stationId > 0) {
                                         <tbody>
                                             <?php if (empty($users)): ?>
                                                 <tr>
-                                                    <td colspan="7" class="text-center text-secondary py-4">No auditor users found for this station.</td>
+                                                    <td colspan="9" class="text-center text-secondary py-4">No Auditor or Viewer users found for this station.</td>
                                                 </tr>
                                             <?php else: ?>
                                                 <?php foreach ($users as $user): ?>
-                                                    <tr>
+                                                    <tr data-user-row>
+                                                        <td><button type="button" class="serial-link" data-bs-toggle="modal" data-bs-target="#editUserModal" data-user-id="<?php echo (int)$user['id']; ?>" data-user-name="<?php echo htmlspecialchars((string)$user['name'], ENT_QUOTES, 'UTF-8'); ?>" data-user-username="<?php echo htmlspecialchars((string)$user['login_username'], ENT_QUOTES, 'UTF-8'); ?>" data-user-type="<?php echo htmlspecialchars((string)$user['user_type'], ENT_QUOTES, 'UTF-8'); ?>"></button></td>
                                                         <td><?php echo htmlspecialchars((string)($user['name'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></td>
                                                         <td><?php echo htmlspecialchars((string)($user['login_username'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></td>
                                                         <td><?php echo htmlspecialchars((string)($user['email'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></td>
@@ -254,6 +259,29 @@ if ($stationId > 0) {
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.min.js" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/admin-lte@4.0.0-beta3/dist/js/adminlte.js"></script>
 <script>
+    const userRows = Array.from(document.querySelectorAll('[data-user-row]'));
+    const userSearch = document.getElementById('userSearch');
+    const pageSize = 10;
+    let currentPage = 1;
+    function renderUsers() {
+        const query = (userSearch ? userSearch.value : '').toLowerCase().trim();
+        const filtered = userRows.filter(row => row.textContent.toLowerCase().includes(query));
+        const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
+        currentPage = Math.min(currentPage, pages);
+        userRows.forEach(row => row.style.display = 'none');
+        filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize).forEach((row, index) => {
+            row.style.display = '';
+            const serial = row.querySelector('.serial-link');
+            if (serial) serial.textContent = String((currentPage - 1) * pageSize + index + 1);
+        });
+        let pager = document.getElementById('usersPager');
+        if (!pager) { pager = document.createElement('div'); pager.id = 'usersPager'; pager.className = 'd-flex justify-content-end gap-2 p-3'; document.querySelector('.users-table').parentElement.parentElement.appendChild(pager); }
+        pager.innerHTML = `<button class="btn btn-sm btn-outline-primary" ${currentPage <= 1 ? 'disabled' : ''}>Previous</button><span class="align-self-center small">Page ${currentPage} of ${pages}</span><button class="btn btn-sm btn-outline-primary" ${currentPage >= pages ? 'disabled' : ''}>Next</button>`;
+        pager.children[0].onclick = () => { currentPage--; renderUsers(); }; pager.children[2].onclick = () => { currentPage++; renderUsers(); };
+    }
+    if (userSearch) userSearch.addEventListener('input', () => { currentPage = 1; renderUsers(); });
+    renderUsers();
+
     const changePasswordModal = document.getElementById('changePasswordModal');
     changePasswordModal.addEventListener('show.bs.modal', function (event) {
         const button = event.relatedTarget;
