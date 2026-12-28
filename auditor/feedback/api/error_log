@@ -1,0 +1,5 @@
+[27-May-2026 05:47:11 UTC] PHP Fatal error:  Uncaught mysqli_sql_exception: Table 'pmcbeatleanalyti_db.rating_parameters' doesn't exist in /home/pmcbeatleanalyti/public_html/auditor/feedback/api/rating_parameters.php:18
+Stack trace:
+#0 /home/pmcbeatleanalyti/public_html/auditor/feedback/api/rating_parameters.php(18): mysqli->query('SELECT rating_n...')
+#1 {main}
+  thrown in /home/pmcbeatleanalyti/public_html/auditor/feedback/api/rating_parameters.php on line 18
