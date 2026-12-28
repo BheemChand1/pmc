@@ -30,6 +30,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } else {
         $name = trim((string)($_POST['name'] ?? ''));
         $username = trim((string)($_POST['login_username'] ?? ''));
+        $email = trim((string)($_POST['email'] ?? ''));
+        $phone = trim((string)($_POST['phone_number'] ?? ''));
+        $designation = trim((string)($_POST['designation'] ?? ''));
         $type = (string)($_POST['user_type'] ?? '');
         $allowedTypes = ['Auditor', 'Viewer'];
         if ($action === 'update_profile') {
@@ -50,8 +53,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } else {
                 if ($newPassword === '' || strlen($newPassword) < 8 || $newPassword !== $confirmPassword) { $flash['message'] = 'Enter matching password of at least 8 characters.'; goto finish_request; }
                 $hash = password_hash($newPassword, PASSWORD_DEFAULT);
-                $stmt = $conn->prepare("INSERT INTO pmc_user (name, login_username, password, user_type, station_id, status) VALUES (?, ?, ?, ?, ?, 'Active')");
-                $stmt->bind_param('ssssi', $name, $username, $hash, $type, $stationId);
+                $stmt = $conn->prepare("INSERT INTO pmc_user (name, login_username, password, email, phone_number, designation, user_type, station_id, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Active')");
+                $stmt->bind_param('sssssssi', $name, $username, $hash, $email, $phone, $designation, $type, $stationId);
             }
             $flash = $stmt->execute() ? ['type' => 'success', 'message' => 'User saved successfully.'] : ['type' => 'danger', 'message' => 'Unable to save user. Username may already be in use.']; $stmt->close();
         } elseif ($action === 'change_password' && $targetUserId > 0 && strlen($newPassword) >= 8 && $newPassword === $confirmPassword) {
@@ -145,11 +148,7 @@ if ($stationId > 0) {
                         </div>
                     </div>
 
-                    <div class="card mb-3"><div class="card-header"><strong>Add Auditor / Viewer</strong></div><div class="card-body"><form method="post" class="row g-2">
-                        <input type="hidden" name="action" value="save_user"><input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8'); ?>">
-                        <div class="col-md-3"><input class="form-control" name="name" placeholder="Name" required></div><div class="col-md-3"><input class="form-control" name="login_username" placeholder="Username" required></div>
-                        <div class="col-md-2"><select class="form-select" name="user_type"><option value="Auditor">Auditor</option><option value="Viewer">Viewer</option></select></div><div class="col-md-2"><input class="form-control" type="password" name="new_password" placeholder="Password" minlength="8" required></div><div class="col-md-2"><input class="form-control" type="password" name="confirm_password" placeholder="Confirm" minlength="8" required></div>
-                        <div class="col-12"><button class="btn btn-success">Add User</button></div></form></div></div>
+                    <div class="card mb-3"><div class="card-header d-flex justify-content-between align-items-center"><strong>Station Users</strong><div><button class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#addUserModal" data-user-type="Auditor">Add Auditor</button> <button class="btn btn-sm btn-info" data-bs-toggle="modal" data-bs-target="#addUserModal" data-user-type="Viewer">Add Viewer</button></div></div></div>
 
                     <?php if ($loadError !== ''): ?>
                         <div class="alert alert-danger" role="alert"><?php echo htmlspecialchars($loadError, ENT_QUOTES, 'UTF-8'); ?></div>
@@ -211,6 +210,8 @@ if ($stationId > 0) {
             </div>
         </div>
     </main>
+
+    <div class="modal fade" id="addUserModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-lg modal-dialog-centered"><div class="modal-content"><form method="post" action="users.php"><div class="modal-header"><h2 class="modal-title fs-5" id="addUserTitle">Add User</h2><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><input type="hidden" name="action" value="save_user"><input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8'); ?>"><input type="hidden" name="user_type" id="addUserType"><div class="row g-3"><div class="col-md-6"><label class="form-label">Name</label><input class="form-control" name="name" required></div><div class="col-md-6"><label class="form-label">Username</label><input class="form-control" name="login_username" required></div><div class="col-md-6"><label class="form-label">Email</label><input class="form-control" type="email" name="email" required></div><div class="col-md-6"><label class="form-label">Phone Number</label><input class="form-control" name="phone_number" required></div><div class="col-md-6"><label class="form-label">Designation</label><input class="form-control" name="designation" required></div><div class="col-md-6"><label class="form-label">Password</label><input class="form-control" type="password" name="new_password" minlength="8" required></div><div class="col-md-6"><label class="form-label">Confirm Password</label><input class="form-control" type="password" name="confirm_password" minlength="8" required></div></div></div><div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary">Create User</button></div></form></div></div></div>
 
     <div class="modal fade" id="editUserModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered"><div class="modal-content"><form method="post" action="users.php">
@@ -305,6 +306,11 @@ if ($stationId > 0) {
         document.getElementById('editUserName').value = button.dataset.userName;
         document.getElementById('editUserUsername').value = button.dataset.userUsername;
         document.getElementById('editUserType').value = button.dataset.userType;
+    });
+    document.getElementById('addUserModal').addEventListener('show.bs.modal', function (event) {
+        const type = event.relatedTarget.dataset.userType;
+        document.getElementById('addUserType').value = type;
+        document.getElementById('addUserTitle').textContent = 'Add ' + type;
     });
 </script>
 </body>
