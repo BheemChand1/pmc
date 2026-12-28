@@ -139,15 +139,9 @@ if ($stationId > 0) {
                     <?php endif; ?>
 
                     <div class="card mb-3">
-                        <div class="card-header"><strong>Chi Account</strong></div>
+                        <div class="card-header"><strong>Admin Account</strong></div>
                         <div class="card-body">
-                            <form method="post" class="row g-2">
-                                <input type="hidden" name="action" value="update_profile"><input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8'); ?>">
-                                <div class="col-md-4"><label class="form-label">Name</label><input class="form-control" name="name" value="<?php echo htmlspecialchars((string)($chiUser['name'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>" required></div>
-                                <div class="col-md-4"><label class="form-label">Username</label><input class="form-control" name="login_username" value="<?php echo htmlspecialchars((string)($chiUser['login_username'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>" required></div>
-                                <div class="col-md-4"><label class="form-label">New Password (optional)</label><input class="form-control" type="password" name="new_password" minlength="8"></div>
-                                <div class="col-12"><button class="btn btn-primary">Update Chi Account</button></div>
-                            </form>
+                            <div class="d-flex justify-content-between align-items-center"><div><h5 class="mb-1"><?php echo htmlspecialchars((string)($chiUser['name'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></h5><span class="text-secondary">Username: <?php echo htmlspecialchars((string)($chiUser['login_username'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></span></div><button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#editAdminModal"><i class="bi bi-pencil me-1"></i>Edit Account</button></div>
                         </div>
                     </div>
 
@@ -229,6 +223,8 @@ if ($stationId > 0) {
             </div><div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary">Save Changes</button></div>
         </form></div></div>
     </div>
+
+    <div class="modal fade" id="editAdminModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content"><form method="post" action="users.php"><div class="modal-header"><h2 class="modal-title fs-5">Edit Admin Account</h2><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><input type="hidden" name="action" value="update_profile"><input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8'); ?>"><div class="mb-3"><label class="form-label">Name</label><input class="form-control" name="name" value="<?php echo htmlspecialchars((string)($chiUser['name'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>" required></div><div class="mb-3"><label class="form-label">Username</label><input class="form-control" name="login_username" value="<?php echo htmlspecialchars((string)($chiUser['login_username'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>" required></div><div><label class="form-label">New Password (optional)</label><input class="form-control" type="password" name="new_password" minlength="8"></div></div><div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary">Save Changes</button></div></form></div></div></div>
 
     <div class="modal fade" id="changePasswordModal" tabindex="-1" aria-labelledby="changePasswordModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
