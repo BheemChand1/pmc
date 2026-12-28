@@ -119,6 +119,14 @@ if (strtolower(trim((string)($user['user_status'] ?? ''))) !== 'active') {
     exit();
 }
 
+if (strtolower(trim((string)($user['user_type'] ?? ''))) !== 'auditor') {
+    http_response_code(403);
+    $response['message'] = 'Only Auditor users can log in through this API.';
+    $response['code'] = 'USER_TYPE_NOT_ALLOWED';
+    echo json_encode($response);
+    exit();
+}
+
 $storedPassword = (string)($user['password'] ?? '');
 $passwordMatches = false;
 
