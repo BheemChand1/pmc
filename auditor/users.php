@@ -202,6 +202,7 @@ if ($stationId > 0) {
                                                                 data-user-name="<?php echo htmlspecialchars((string)($user['name'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>">
                                                                 <i class="bi bi-key me-1"></i>Change Password
                                                             </button>
+                                                            <button type="button" class="btn btn-sm btn-outline-secondary ms-1" data-bs-toggle="modal" data-bs-target="#editUserModal" data-user-id="<?php echo (int)$user['id']; ?>" data-user-name="<?php echo htmlspecialchars((string)$user['name'], ENT_QUOTES, 'UTF-8'); ?>" data-user-username="<?php echo htmlspecialchars((string)$user['login_username'], ENT_QUOTES, 'UTF-8'); ?>" data-user-type="<?php echo htmlspecialchars((string)$user['user_type'], ENT_QUOTES, 'UTF-8'); ?>"><i class="bi bi-pencil me-1"></i>Edit</button>
                                                         </td>
                                                     </tr>
                                                 <?php endforeach; ?>
@@ -216,6 +217,18 @@ if ($stationId > 0) {
             </div>
         </div>
     </main>
+
+    <div class="modal fade" id="editUserModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered"><div class="modal-content"><form method="post" action="users.php">
+            <div class="modal-header"><h2 class="modal-title fs-5">Edit User</h2><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <input type="hidden" name="action" value="save_user"><input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8'); ?>"><input type="hidden" name="user_id" id="editUserId">
+                <div class="mb-3"><label class="form-label">Name</label><input class="form-control" name="name" id="editUserName" required></div>
+                <div class="mb-3"><label class="form-label">Username</label><input class="form-control" name="login_username" id="editUserUsername" required></div>
+                <div><label class="form-label">User Type</label><select class="form-select" name="user_type" id="editUserType"><option value="Auditor">Auditor</option><option value="Viewer">Viewer</option></select></div>
+            </div><div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary">Save Changes</button></div>
+        </form></div></div>
+    </div>
 
     <div class="modal fade" id="changePasswordModal" tabindex="-1" aria-labelledby="changePasswordModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
@@ -288,6 +301,14 @@ if ($stationId > 0) {
         changePasswordModal.querySelector('form').reset();
         document.getElementById('changePasswordUserId').value = button.dataset.userId;
         document.getElementById('changePasswordUserName').textContent = button.dataset.userName;
+    });
+    const editUserModal = document.getElementById('editUserModal');
+    editUserModal.addEventListener('show.bs.modal', function (event) {
+        const button = event.relatedTarget;
+        document.getElementById('editUserId').value = button.dataset.userId;
+        document.getElementById('editUserName').value = button.dataset.userName;
+        document.getElementById('editUserUsername').value = button.dataset.userUsername;
+        document.getElementById('editUserType').value = button.dataset.userType;
     });
 </script>
 </body>
