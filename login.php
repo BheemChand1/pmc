@@ -47,7 +47,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             exit();
           }
 
-          if ($userType === 'chi') {
+          if ($userType === 'chi' || $userType === 'viewer') {
             // Keep compatibility with existing auditor pages.
             $_SESSION['userId'] = (int)$user['id'];
             $_SESSION['stationId'] = $user['station_id'] !== null ? (int)$user['station_id'] : '';
@@ -66,7 +66,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             exit();
           }
 
-          $loginError = 'Login is only enabled for Admin, Chi, and Division users.';
+          $loginError = 'Login is only enabled for Admin, Chi, Division, and Viewer users.';
         } else {
           $loginError = 'Invalid credentials.';
         }

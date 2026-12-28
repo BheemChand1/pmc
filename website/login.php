@@ -44,7 +44,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     header('Location: ../admin/index.php');
                     exit();
                 }
-                if ($userType === 'chi') {
+                if ($userType === 'chi' || $userType === 'viewer') {
                     $_SESSION['userId'] = (int) $user['id'];
                     $_SESSION['stationId'] = $user['station_id'] !== null ? (int) $user['station_id'] : '';
                     $_SESSION['db_usertype'] = $user['user_type'];
@@ -59,7 +59,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     header('Location: ../division/index.php');
                     exit();
                 }
-                $loginError = 'Login is only enabled for Admin, Chi, and Division users.';
+                $loginError = 'Login is only enabled for Admin, Chi, Division, and Viewer users.';
             }
         }
     }
