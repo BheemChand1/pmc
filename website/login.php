@@ -35,7 +35,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $_SESSION['pmc_user_type'] = $user['user_type'];
                 $_SESSION['pmc_station_id'] = $user['station_id'] !== null ? (int) $user['station_id'] : null;
 
-                if ($userType === 'admin' || $userType === 'owner') {
+                if ($userType === 'admin') {
                     $_SESSION['admin_logged_in'] = true;
                     $_SESSION['admin_id'] = (int) $user['id'];
                     $_SESSION['admin_name'] = $user['name'];
@@ -44,7 +44,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     header('Location: ../admin/index.php');
                     exit();
                 }
-                if ($userType === 'Chi') {
+                if ($userType === 'chi') {
                     $_SESSION['userId'] = (int) $user['id'];
                     $_SESSION['stationId'] = $user['station_id'] !== null ? (int) $user['station_id'] : '';
                     $_SESSION['db_usertype'] = $user['user_type'];
@@ -59,7 +59,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     header('Location: ../division/index.php');
                     exit();
                 }
-                $loginError = 'Login is only enabled for Admin, Auditor and Division users.';
+                $loginError = 'Login is only enabled for Admin, Chi, and Division users.';
             }
         }
     }

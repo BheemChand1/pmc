@@ -18,7 +18,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $loginError = 'Username and password are required.';
   } else {
     if (isset($conn) && $conn instanceof mysqli) {
-      $stmt = $conn->prepare("SELECT id, name, login_username, password, user_type, station_id, status FROM pmc_user WHERE login_username = ? AND status = 'Active' LIMIT 1");
+      $stmt = $conn->prepare("SELECT id, name, login_username, password, user_type, station_id, division_id, status FROM pmc_user WHERE login_username = ? AND status = 'Active' LIMIT 1");
       if ($stmt) {
         $stmt->bind_param('s', $login_username);
         $stmt->execute();
@@ -37,7 +37,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
           $_SESSION['pmc_user_type'] = $user['user_type'];
           $_SESSION['pmc_station_id'] = $user['station_id'] !== null ? (int)$user['station_id'] : null;
 
-          if ($userType === 'admin' || $userType === 'owner') {
+          if ($userType === 'admin') {
             $_SESSION['admin_logged_in'] = true;
             $_SESSION['admin_id'] = (int)$user['id'];
             $_SESSION['admin_name'] = $user['name'];
@@ -47,7 +47,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             exit();
           }
 
-          if ($userType === 'Chi') {
+          if ($userType === 'chi') {
             // Keep compatibility with existing auditor pages.
             $_SESSION['userId'] = (int)$user['id'];
             $_SESSION['stationId'] = $user['station_id'] !== null ? (int)$user['station_id'] : '';
@@ -66,7 +66,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             exit();
           }
 
-          $loginError = 'Login is only enabled for Admin and Auditor users.';
+          $loginError = 'Login is only enabled for Admin, Chi, and Division users.';
         } else {
           $loginError = 'Invalid credentials.';
         }
