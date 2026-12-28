@@ -17,75 +17,49 @@ if (!is_string($csrfToken) || $csrfToken === '') {
     $_SESSION['auditor_users_csrf'] = $csrfToken;
 }
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'change_password') {
-    $flash = ['type' => 'danger', 'message' => 'Unable to change the password. Please try again.'];
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $action = (string)($_POST['action'] ?? '');
+    $flash = ['type' => 'danger', 'message' => 'Unable to process the request. Please try again.'];
     $postedToken = (string)($_POST['csrf_token'] ?? '');
     $targetUserId = filter_var($_POST['user_id'] ?? null, FILTER_VALIDATE_INT);
-    $oldPassword = (string)($_POST['old_password'] ?? '');
     $newPassword = (string)($_POST['new_password'] ?? '');
     $confirmPassword = (string)($_POST['confirm_password'] ?? '');
 
     if (!hash_equals($csrfToken, $postedToken)) {
         $flash['message'] = 'Your session has expired. Refresh the page and try again.';
-    } elseif ($stationId <= 0 || !$targetUserId || $targetUserId <= 0) {
-        $flash['message'] = 'The selected user is not available for this station.';
-    } elseif ($oldPassword === '' || $newPassword === '' || $confirmPassword === '') {
-        $flash['message'] = 'Please enter the old password and complete both new password fields.';
-    } elseif (strlen($newPassword) < 8) {
-        $flash['message'] = 'The new password must be at least 8 characters long.';
-    } elseif ($newPassword !== $confirmPassword) {
-        $flash['message'] = 'The new password fields do not match.';
-    } elseif ($newPassword === $oldPassword) {
-        $flash['message'] = 'The new password must be different from the old password.';
     } else {
-        $lookupStmt = $conn->prepare("SELECT password FROM pmc_user WHERE id = ? AND station_id = ? AND user_type = 'Auditor' LIMIT 1");
-        if (!$lookupStmt) {
-            error_log('Unable to prepare auditor password lookup: ' . $conn->error);
-            $flash['message'] = 'Unable to verify the selected user right now.';
-        } else {
-            $lookupStmt->bind_param('ii', $targetUserId, $stationId);
-            if (!$lookupStmt->execute()) {
-                error_log('Unable to execute auditor password lookup: ' . $lookupStmt->error);
-                $flash['message'] = 'Unable to verify the selected user right now.';
-                $lookupStmt->close();
-            } else {
-                $userResult = $lookupStmt->get_result();
-                $targetUser = $userResult ? $userResult->fetch_assoc() : null;
-                $lookupStmt->close();
-
-                if (!$targetUser) {
-                    $flash['message'] = 'The selected user is not available for this station.';
-                } else {
-                    $storedPassword = (string)$targetUser['password'];
-                    $oldPasswordMatches = password_verify($oldPassword, $storedPassword)
-                        || hash_equals($storedPassword, $oldPassword);
-
-                    if (!$oldPasswordMatches) {
-                        $flash['message'] = 'The old password is incorrect.';
-                    } else {
-                        $passwordHash = password_hash($newPassword, PASSWORD_DEFAULT);
-                        $updateStmt = $conn->prepare("UPDATE pmc_user SET password = ? WHERE id = ? AND station_id = ? AND user_type = 'Auditor' AND password = ?");
-                        if (!$updateStmt) {
-                            error_log('Unable to prepare auditor password update: ' . $conn->error);
-                            $flash['message'] = 'Unable to update the password right now.';
-                        } else {
-                            $updateStmt->bind_param('siis', $passwordHash, $targetUserId, $stationId, $storedPassword);
-                            if (!$updateStmt->execute()) {
-                                error_log('Unable to execute auditor password update: ' . $updateStmt->error);
-                                $flash['message'] = 'Unable to update the password right now.';
-                            } elseif ($updateStmt->affected_rows === 1) {
-                                $flash = ['type' => 'success', 'message' => 'Password changed successfully.'];
-                            } else {
-                                $flash['message'] = 'The password changed before this request completed. Refresh the page and try again.';
-                            }
-                            $updateStmt->close();
-                        }
-                    }
-                }
+        $name = trim((string)($_POST['name'] ?? ''));
+        $username = trim((string)($_POST['login_username'] ?? ''));
+        $type = (string)($_POST['user_type'] ?? '');
+        $allowedTypes = ['Auditor', 'Viewer'];
+        if ($action === 'update_profile') {
+            $targetUserId = (int)($_SESSION['userId'] ?? 0);
+            if ($name === '' || $username === '') $flash['message'] = 'Name and username are required.';
+            else {
+                $sql = $newPassword !== '' ? "UPDATE pmc_user SET name = ?, login_username = ?, password = ? WHERE id = ? AND user_type = 'Chi'" : "UPDATE pmc_user SET name = ?, login_username = ? WHERE id = ? AND user_type = 'Chi'";
+                $stmt = $conn->prepare($sql);
+                if ($newPassword !== '') { $hash = password_hash($newPassword, PASSWORD_DEFAULT); $stmt->bind_param('sssi', $name, $username, $hash, $targetUserId); }
+                else $stmt->bind_param('ssi', $name, $username, $targetUserId);
+                $flash = $stmt->execute() ? ['type' => 'success', 'message' => 'Chi profile updated successfully.'] : ['type' => 'danger', 'message' => 'Username may already be in use.'];
+                $stmt->close();
             }
-        }
+        } elseif ($action === 'save_user' && $stationId > 0 && in_array($type, $allowedTypes, true) && $name !== '' && $username !== '') {
+            if ($targetUserId > 0) {
+                $stmt = $conn->prepare("UPDATE pmc_user SET name = ?, login_username = ?, user_type = ? WHERE id = ? AND station_id = ? AND user_type IN ('Auditor','Viewer')");
+                $stmt->bind_param('sssii', $name, $username, $type, $targetUserId, $stationId);
+            } else {
+                if ($newPassword === '' || strlen($newPassword) < 8 || $newPassword !== $confirmPassword) { $flash['message'] = 'Enter matching password of at least 8 characters.'; goto finish_request; }
+                $hash = password_hash($newPassword, PASSWORD_DEFAULT);
+                $stmt = $conn->prepare("INSERT INTO pmc_user (name, login_username, password, user_type, station_id, status) VALUES (?, ?, ?, ?, ?, 'Active')");
+                $stmt->bind_param('ssssi', $name, $username, $hash, $type, $stationId);
+            }
+            $flash = $stmt->execute() ? ['type' => 'success', 'message' => 'User saved successfully.'] : ['type' => 'danger', 'message' => 'Unable to save user. Username may already be in use.']; $stmt->close();
+        } elseif ($action === 'change_password' && $targetUserId > 0 && strlen($newPassword) >= 8 && $newPassword === $confirmPassword) {
+            $hash = password_hash($newPassword, PASSWORD_DEFAULT); $stmt = $conn->prepare("UPDATE pmc_user SET password = ? WHERE id = ? AND station_id = ? AND user_type IN ('Auditor','Viewer')"); $stmt->bind_param('sii', $hash, $targetUserId, $stationId); $flash = $stmt->execute() ? ['type' => 'success', 'message' => 'Password updated successfully.'] : $flash; $stmt->close();
+        } else { $flash['message'] = 'Please complete all required fields.'; }
     }
 
+    finish_request:
     $_SESSION['auditor_users_flash'] = $flash;
     header('Location: users.php');
     exit();
@@ -95,9 +69,12 @@ $flash = $_SESSION['auditor_users_flash'] ?? null;
 unset($_SESSION['auditor_users_flash']);
 
 $users = [];
+$chiUser = null;
 $loadError = '';
 if ($stationId > 0) {
-    $usersStmt = $conn->prepare("SELECT id, name, login_username, email, phone_number, designation, status FROM pmc_user WHERE station_id = ? AND user_type = 'Auditor' ORDER BY name ASC, id ASC");
+    $chiStmt = $conn->prepare("SELECT id, name, login_username FROM pmc_user WHERE id = ? AND user_type = 'Chi' LIMIT 1");
+    $chiId = (int)($_SESSION['userId'] ?? 0); $chiStmt->bind_param('i', $chiId); $chiStmt->execute(); $chiUser = $chiStmt->get_result()->fetch_assoc(); $chiStmt->close();
+    $usersStmt = $conn->prepare("SELECT id, name, login_username, email, phone_number, designation, status, user_type FROM pmc_user WHERE station_id = ? AND user_type IN ('Auditor','Viewer') ORDER BY user_type ASC, name ASC, id ASC");
     if (!$usersStmt) {
         error_log('Unable to prepare station auditor listing: ' . $conn->error);
         $loadError = 'Unable to load users right now.';
@@ -157,6 +134,25 @@ if ($stationId > 0) {
                         </div>
                     <?php endif; ?>
 
+                    <div class="card mb-3">
+                        <div class="card-header"><strong>Chi Account</strong></div>
+                        <div class="card-body">
+                            <form method="post" class="row g-2">
+                                <input type="hidden" name="action" value="update_profile"><input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8'); ?>">
+                                <div class="col-md-4"><label class="form-label">Name</label><input class="form-control" name="name" value="<?php echo htmlspecialchars((string)($chiUser['name'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>" required></div>
+                                <div class="col-md-4"><label class="form-label">Username</label><input class="form-control" name="login_username" value="<?php echo htmlspecialchars((string)($chiUser['login_username'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>" required></div>
+                                <div class="col-md-4"><label class="form-label">New Password (optional)</label><input class="form-control" type="password" name="new_password" minlength="8"></div>
+                                <div class="col-12"><button class="btn btn-primary">Update Chi Account</button></div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="card mb-3"><div class="card-header"><strong>Add Auditor / Viewer</strong></div><div class="card-body"><form method="post" class="row g-2">
+                        <input type="hidden" name="action" value="save_user"><input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8'); ?>">
+                        <div class="col-md-3"><input class="form-control" name="name" placeholder="Name" required></div><div class="col-md-3"><input class="form-control" name="login_username" placeholder="Username" required></div>
+                        <div class="col-md-2"><select class="form-select" name="user_type"><option value="Auditor">Auditor</option><option value="Viewer">Viewer</option></select></div><div class="col-md-2"><input class="form-control" type="password" name="new_password" placeholder="Password" minlength="8" required></div><div class="col-md-2"><input class="form-control" type="password" name="confirm_password" placeholder="Confirm" minlength="8" required></div>
+                        <div class="col-12"><button class="btn btn-success">Add User</button></div></form></div></div>
+
                     <?php if ($loadError !== ''): ?>
                         <div class="alert alert-danger" role="alert"><?php echo htmlspecialchars($loadError, ENT_QUOTES, 'UTF-8'); ?></div>
                     <?php else: ?>
@@ -171,6 +167,7 @@ if ($stationId > 0) {
                                                 <th>Email</th>
                                                 <th>Phone</th>
                                                 <th>Designation</th>
+                                                <th>User Type</th>
                                                 <th>Status</th>
                                                 <th>Action</th>
                                             </tr>
@@ -188,6 +185,7 @@ if ($stationId > 0) {
                                                         <td><?php echo htmlspecialchars((string)($user['email'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></td>
                                                         <td><?php echo htmlspecialchars((string)($user['phone_number'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></td>
                                                         <td><?php echo htmlspecialchars((string)($user['designation'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></td>
+                                                        <td><?php echo htmlspecialchars((string)($user['user_type'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></td>
                                                         <td><?php echo htmlspecialchars((string)($user['status'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></td>
                                                         <td>
                                                             <button
