@@ -455,7 +455,7 @@ if ($stationId > 0 && !empty($validShiftIds)) {
                         <label for="till_date">Till Date:</label>
                         <input id="till_date" type="date" name="till_date" value="<?= htmlspecialchars($tillDate); ?>">
                         <button class="chemical-btn" type="submit">Show Report</button>
-                        <button id="chemicalTargetButton" class="chemical-btn" type="button" style="display:inline-block !important" onclick="window.open('chemical_target.php', '_blank')">Set Target</button>
+                        <?php if (empty($isViewer)): ?><button id="chemicalTargetButton" class="chemical-btn" type="button" onclick="window.open('chemical_target.php', '_blank')">Set Target</button><?php endif; ?>
                         <button class="chemical-btn" type="button" onclick="window.open('chemical_summary.php', '_blank')">Summary</button>
                         <button class="chemical-btn" type="button" onclick="openPrintPage()">Print</button>
                     </form>
