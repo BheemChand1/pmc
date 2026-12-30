@@ -1355,6 +1355,9 @@ if ($stationId > 0) {
         $sno = 1;
         $stationFourMergedRows = [];
         $stationThreeFixedWeight = 10.0;
+        // Station 8: Chemical Report and Daily Machine Report share one combined 10% weightage.
+        $stationEightMergedRows = [];
+        $stationEightCombinedWeight = 10.0;
         while ($billingRes && ($billingRow = $billingRes->fetch_assoc())) {
             $weightage = (float)($billingRow['weightage'] ?? 0);
             $amount = 0;
@@ -1388,6 +1391,14 @@ if ($stationId > 0) {
                 continue;
             }
 
+            if ($stationId === 8 && in_array($reportKey, ['daily_machine_report', 'chemical_report'], true)) {
+                $stationEightMergedRows[$reportKey] = [
+                    'item' => (string)($billingRow['report_name'] ?? 'Report'),
+                    'score' => $score,
+                ];
+                continue;
+            }
+
             $payableItems[] = [
                 'sno' => $sno++,
                 'item' => (string)($billingRow['report_name'] ?? 'Report'),
@@ -1417,6 +1428,32 @@ if ($stationId > 0) {
                         'weightage' => (float)$row['weightage'],
                         'score' => (float)$row['score'],
                         'amount' => (float)$row['amount'],
+                    ];
+                }
+            }
+        }
+
+        // Static Station 8 rule: both reports together contribute exactly 10%.
+        if ($stationId === 8 && !empty($stationEightMergedRows)) {
+            $machineRow = $stationEightMergedRows['daily_machine_report'] ?? null;
+            $chemicalRow = $stationEightMergedRows['chemical_report'] ?? null;
+
+            if ($machineRow && $chemicalRow) {
+                $payableItems[] = [
+                    'sno' => $sno++,
+                    'item' => 'Daily Machine Report + Chemical Report',
+                    'weightage' => $stationEightCombinedWeight,
+                    'score' => round(((float)$machineRow['score'] + (float)$chemicalRow['score']) / 2, 2),
+                    'amount' => $billData['selected_month_budget'] > 0 ? round(($billData['selected_month_budget'] * $stationEightCombinedWeight) / 100, 2) : 0,
+                ];
+            } else {
+                foreach ($stationEightMergedRows as $row) {
+                    $payableItems[] = [
+                        'sno' => $sno++,
+                        'item' => (string)$row['item'],
+                        'weightage' => $stationEightCombinedWeight,
+                        'score' => (float)$row['score'],
+                        'amount' => $billData['selected_month_budget'] > 0 ? round(($billData['selected_month_budget'] * $stationEightCombinedWeight) / 100, 2) : 0,
                     ];
                 }
             }
